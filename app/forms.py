@@ -1,6 +1,6 @@
 from datetime import date
 from decimal import Decimal
-
+from wtforms.fields import SelectChoice
 from flask_wtf import FlaskForm
 from wtforms import DateField, DecimalField, SelectField, StringField, TextAreaField
 from wtforms.validators import DataRequired, InputRequired, Length, Optional, ValidationError
@@ -44,12 +44,14 @@ class TransactionForm(FlaskForm):
         places=2,
         validators=[InputRequired(message="Amount is required."), validate_money],
     )
+    
     type = SelectField(
         "Type",
-        choices=[("expense", "Expense"), ("income", "Income")],
+        choices=[SelectChoice("expense", "Expense"), SelectChoice("income", "Income")],
         default="expense",
         validators=[DataRequired(message="Select a transaction type.")],
     )
+    
     # choices __init__ mein database se bharte hain
     category_id = SelectField("Category", coerce=int, validators=[DataRequired()])
     transaction_date = DateField(
@@ -70,8 +72,8 @@ class TransactionForm(FlaskForm):
         ).all()
         # Dictionary choices = <optgroup> mein grouped dropdown
         self.category_id.choices = {
-            "Expense": [(c.id, c.name) for c in categories if c.type == "expense"],
-            "Income": [(c.id, c.name) for c in categories if c.type == "income"],
+            "Expense": [SelectChoice(c.id, c.name) for c in categories if c.type == "expense"],
+            "Income": [SelectChoice(c.id, c.name) for c in categories if c.type == "income"],
         }
 
     def validate_category_id(self, field):
@@ -98,8 +100,8 @@ class BudgetForm(FlaskForm):
         expense_categories = db.session.scalars(
             db.select(Category).where(Category.type == "expense").order_by(Category.id)
         ).all()
-        self.category_id.choices = [(0, "Overall monthly budget")] + [
-            (category.id, category.name) for category in expense_categories
+        self.category_id.choices = [SelectChoice(0, "Overall monthly budget")] + [
+            SelectChoice(category.id, category.name) for category in expense_categories
         ]
 
     def validate_month(self, field):

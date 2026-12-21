@@ -13,6 +13,11 @@ venv/
 # Flask
 instance/
 
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
+
 # IDE
 .vscode/
 .idea/
