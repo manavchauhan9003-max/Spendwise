@@ -64,7 +64,7 @@ def register_commands(app: Flask) -> None:
     @click.option("--username", prompt=True, help="Login username.")
     @click.password_option(help="Login password. Omit it to be asked securely.")
     def create_user_command(username: str, password: str) -> None:
-        """Login user banata hai (sirf pehla user)."""
+        """Login user banata hai ."""
         try:
             user = create_user(username, password)
         except ValueError as error:

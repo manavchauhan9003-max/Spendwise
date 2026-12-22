@@ -1,6 +1,7 @@
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from sqlalchemy import func
 from werkzeug.security import check_password_hash
 
 from app.extensions import db
@@ -14,7 +15,6 @@ PROTECTED_URLS = [
     "/transactions/export",
     "/budgets/",
     "/analytics/",
-    "/db-check",
 ]
 
 LONG_PASSWORD = "a-long-password-1"
@@ -27,6 +27,11 @@ def test_protected_pages_redirect_to_login(anonymous_client, url):
     response = anonymous_client.get(url)
     assert response.status_code == 302
     assert urlparse(response.headers["Location"]).path == "/login"
+
+
+def test_db_check_route_no_longer_exists(client):
+    # Version leak rokne ke liye hata diya gaya (ab koi bhi register kar sakta hai)
+    assert client.get("/db-check").status_code == 404
 
 
 def test_redirect_keeps_original_page_in_next(anonymous_client):
@@ -177,11 +182,14 @@ def test_create_user_validation(app, username, password, message):
         assert db.session.scalar(db.select(User)) is None
 
 
-def test_only_one_user_can_be_created(app):
+def test_multiple_users_allowed_but_not_duplicate_usernames(app):
     with app.app_context():
         create_user("manav", LONG_PASSWORD)
-        with pytest.raises(ValueError, match="already exists"):
-            create_user("second", LONG_PASSWORD)
+        create_user("second", LONG_PASSWORD)
+        with pytest.raises(ValueError, match="already taken"):
+            create_user("MANAV", LONG_PASSWORD)  # case-insensitive duplicate
+
+        assert db.session.scalar(db.select(func.count()).select_from(User)) == 2
 
 
 def test_authenticate(app, existing_user, credentials):
@@ -217,9 +225,9 @@ def test_cli_create_user_and_set_password(app):
     assert result.exit_code == 0
     assert "User 'manav' created." in result.output
 
-    again = runner.invoke(args=["create-user", "--username", "other", "--password", LONG_PASSWORD])
-    assert again.exit_code != 0
-    assert "already exists" in again.output
+    duplicate = runner.invoke(args=["create-user", "--username", "MANAV", "--password", LONG_PASSWORD])
+    assert duplicate.exit_code != 0
+    assert "already taken" in duplicate.output
 
     changed = runner.invoke(
         args=["set-password", "--username", "manav", "--password", "another-long-pass-2"]
