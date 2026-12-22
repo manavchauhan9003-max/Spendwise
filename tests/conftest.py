@@ -12,6 +12,8 @@ from app.extensions import db
 from app.models import Budget, Category, Transaction, User
 from config import TestingConfig
 
+from app.extensions import limiter
+
 TEST_USERNAME = "tester"
 TEST_PASSWORD = "correct-horse-battery"
 # Tests mein fast hash (sirf test ke liye): har test mein scrypt ka kharcha na ho
@@ -147,3 +149,8 @@ def expense_form(category_id) -> dict:
         "transaction_date": date.today().isoformat(),
         "description": "",
     }
+
+@pytest.fixture(autouse=True)
+def limiter_off_by_default(monkeypatch):
+    """Har test mein limiter off. Jin tests ko chahiye wo rate_limiting_on se on karte hain."""
+    monkeypatch.setattr(limiter, "enabled", False)
