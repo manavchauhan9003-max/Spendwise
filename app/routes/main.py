@@ -41,6 +41,6 @@ def healthz():
     try:
         db.session.execute(text("SELECT 1"))
     except SQLAlchemyError:
-        current_app.logger.exception("Health check failed")
+        current_app.logger.exception("Health Check Failed")
         return jsonify(status="unavailable"), 503
     return jsonify(status="ok")
